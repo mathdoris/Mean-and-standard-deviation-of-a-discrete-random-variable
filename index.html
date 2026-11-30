@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Practice: Mean and SD of a Discrete Random Variable</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17262b;--mute:#5b6b70;--line:#cfdad6;--acc:#0f6b5c;--accs:#dff1ec;--ok:#1b7f3b;--oks:#e0f3e5;--bad:#b3261e;--bads:#fbe6e4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12191b;--card:#1b2528;--ink:#e8f0ee;--mute:#9db0ac;--line:#33444a;--acc:#5fd0b8;--accs:#1f3a36;--ok:#6fd48a;--oks:#1d3524;--bad:#ff8f86;--bads:#40221f}}
+:root[data-theme="dark"]{--bg:#12191b;--card:#1b2528;--ink:#e8f0ee;--mute:#9db0ac;--line:#33444a;--acc:#5fd0b8;--accs:#1f3a36;--ok:#6fd48a;--oks:#1d3524;--bad:#ff8f86;--bads:#40221f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,"Iowan Old Style",serif}
+main{max-width:680px;margin:0 auto;padding:16px 16px 40px}
+h1{font:700 1.4rem/1.2 "Trebuchet MS",system-ui,sans-serif;margin:8px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+button{font:600 .95rem "Trebuchet MS",system-ui,sans-serif;padding:9px 14px;border-radius:7px;border:2px solid var(--acc);background:var(--card);color:var(--acc);cursor:pointer;margin:3px 4px 3px 0}
+button.pri{background:var(--acc);color:var(--bg)}
+button.on{background:var(--accs);box-shadow:inset 0 0 0 1px var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.opt{display:block;width:100%;text-align:left;font-weight:400;font-family:Georgia,serif}
+.opt.ok{background:var(--oks);border-color:var(--ok);color:var(--ink)}
+.opt.no{background:var(--bads);border-color:var(--bad);color:var(--ink)}
+input{font:inherit;width:6.5em;padding:5px 8px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;text-align:center}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;margin:8px 0;font-family:"Trebuchet MS",system-ui,sans-serif;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+th{background:var(--accs)}
+.fb{margin:10px 0;padding:10px 12px;border-radius:7px}
+.fb.ok{background:var(--oks)}.fb.no{background:var(--bads)}
+.sol{margin-top:10px;padding:10px 12px;border-left:4px solid var(--acc);background:var(--accs);font-size:.95rem}
+.hint{color:var(--mute);font-size:.9rem}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:"Trebuchet MS",system-ui,sans-serif;font-size:.9rem}
+</style></head><body><main>
+<h1>Practice: mean and standard deviation of a discrete random variable</h1>
+<div id="modes"></div>
+<div class="card" id="prob"></div>
+<div class="card"><div class="stats" id="stats"></div>
+<button id="reset" style="margin-top:8px">Reset my progress</button>
+<div class="hint">Problems are random and never run out. Your tally is saved on this device.</div></div>
+<script>
+const TYPES={mean:"Mean",sd:"Standard deviation",median:"Median",interp:"Interpret",missing:"Missing probability",mixed:"Mixed"};
+let mode="mixed",cur=null,answered=false;
+let prog={};try{prog=JSON.parse(localStorage.getItem("tps2e-prog")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("tps2e-prog",JSON.stringify(prog))}catch(e){}};
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const r2=v=>Math.round(v*100)/100, f2=v=>v.toFixed(2);
+const CTX=[["a carnival game","payout (in dollars)","$"],["a spinner game","prize (in dollars)","$"],["a raffle","winnings (in dollars)","$"],["a board game","points scored on a turn",""],["a household","number of pets",""],["a bus stop","number of buses arriving in a 10-minute window",""]];
+function gen(){
+ for(;;){
+  const k=ri(3,5);const xs=new Set();
+  while(xs.size<k)xs.add(ri(0,12));
+  const x=[...xs].sort((a,b)=>a-b);
+  let w=Array(k).fill(5),left=100-5*k;
+  while(left>0){w[ri(0,k-1)]+=1;left--}
+  // coarsen to multiples of 1 percent, fine
+  const p=w.map(v=>v/100);
+  let c=0,bad=false;p.forEach(v=>{c+=v;if(Math.abs(c-0.5)<1e-9)bad=true});
+  if(bad)continue;
+  const mu=x.reduce((s,v,i)=>s+v*p[i],0);
+  const vr=x.reduce((s,v,i)=>s+(v-mu)**2*p[i],0);
+  return {x,p,mu,vr,sd:Math.sqrt(vr),ctx:CTX[ri(0,CTX.length-1)]};
+ }}
+function medianOf(d){let c=0;for(let i=0;i<d.x.length;i++){c+=d.p[i];if(c>=0.5-1e-9)return d.x[i]}}
+function table(d,hide){return '<div class="wrap"><table><tr><th>x</th>'+d.x.map(v=>"<td>"+v+"</td>").join("")+'</tr><tr><th>P(x)</th>'+d.p.map((v,i)=>"<td>"+(i===hide?"?":f2(v))+"</td>").join("")+"</tr></table></div>"}
+function intro(d){return "Let X = the "+d.ctx[1]+" for "+d.ctx[0]+". The probability distribution of X is:"}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
+function make(type){
+ if(type==="mixed")type=["mean","sd","median","interp","missing"][ri(0,4)];
+ const d=gen(),u=d.ctx[2];let q={type,d};
+ if(type==="mean"){q.text=intro(d)+table(d)+"Calculate the mean (expected value) of X. Round to 2 decimals.";q.ans=d.mu;q.tol=0.006;
+  q.sol="μ<sub>X</sub> = "+d.x.map((v,i)=>"("+v+")("+f2(d.p[i])+")").join(" + ")+" = <b>"+f2(d.mu)+"</b>"}
+ else if(type==="sd"){q.text=intro(d)+table(d)+"The mean is μ<sub>X</sub> = "+f2(d.mu)+" (more precisely "+d.mu.toFixed(3)+"). Calculate the standard deviation of X. Round to 2 decimals.";q.ans=d.sd;q.tol=0.012;
+  q.sol="Variance = "+d.x.map((v,i)=>"("+v+" − "+d.mu.toFixed(3)+")²("+f2(d.p[i])+")").join(" + ")+" = "+d.vr.toFixed(3)+".<br>σ<sub>X</sub> = √"+d.vr.toFixed(3)+" = <b>"+f2(d.sd)+"</b>"}
+ else if(type==="median"){q.text=intro(d)+table(d)+"What is the median of X?";q.ans=medianOf(d);q.tol=0.001;
+  let c=0;q.sol="Cumulative probabilities: "+d.x.map((v,i)=>{c+=d.p[i];return "P(X ≤ "+v+") = "+f2(c)}).join(", ")+".<br>The median is the smallest value whose cumulative probability reaches 0.5: <b>"+q.ans+"</b>"}
+ else if(type==="missing"){const h=ri(0,d.x.length-1);q.text=intro(d)+table(d,h)+"The probabilities must add to 1. What is P(X = "+d.x[h]+")? Then you’ll be able to find the mean, so give P(X = "+d.x[h]+") as a decimal.";q.ans=d.p[h];q.tol=0.0006;
+  q.sol="1 − ("+d.p.filter((v,i)=>i!==h).map(f2).join(" + ")+") = <b>"+f2(d.p[h])+"</b>"}
+ else{ // interp
+  const isMean=Math.random()<0.5,val=isMean?f2(d.mu):f2(d.sd),w=d.ctx[1].replace(" (in dollars)","");
+  q.text=intro(d)+table(d)+"The "+(isMean?"mean":"standard deviation")+" of X is "+(isMean?"μ":"σ")+"<sub>X</sub> = "+val+(u?"":"")+". Which interpretation is correct?";
+  const good=isMean?"If this process were repeated many, many times, the average value of X would be about "+u+val+".":"If this process were repeated many, many times, the values of X would typically vary from the mean of "+f2(d.mu)+" by about "+u+val+".";
+  const bad=isMean?["On the next trial, X will be exactly "+u+val+".","The most likely value of X is "+u+val+".","In 10 trials, the total of X will be exactly "+u+f2(d.mu*10)+"."]:["Every value of X is exactly "+u+val+" away from the mean.","The average value of X over many trials is about "+u+val+".","X will never differ from the mean by more than "+u+val+"."];
+  q.opts=shuffle([{t:good,c:true},...bad.slice(0,2).map(t=>({t,c:false}))]);
+  q.sol=isMean?"The mean is a long-run average over many, many trials; it says nothing certain about a single trial.":"The standard deviation is the typical distance of values from the mean over many, many trials."}
+ return q}
+function render(){
+ document.getElementById("modes").innerHTML=Object.keys(TYPES).map(k=>'<button data-m="'+k+'" class="'+(k===mode?"on":"")+'">'+TYPES[k]+"</button>").join("");
+ document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;newQ()});
+ const s=Object.keys(TYPES).filter(k=>k!=="mixed").map(k=>{const g=prog[k]||[0,0];return TYPES[k]+": "+g[0]+"/"+g[1]}).join("</span><span>");
+ document.getElementById("stats").innerHTML="<span>Correct / attempted → </span><span>"+s+"</span>"}
+function record(t,ok){const g=prog[t]||[0,0];g[1]++;if(ok)g[0]++;prog[t]=g;save();render()}
+function show(msg,ok){const f=document.getElementById("fb");f.className="fb "+(ok?"ok":"no");f.innerHTML=msg}
+function newQ(){cur=make(mode);answered=false;const p=document.getElementById("prob");
+ let h="<div>"+cur.text+"</div>";
+ if(cur.type==="interp")h+='<div id="opts" style="margin-top:8px"></div>';
+ else h+='<p>Answer: <input id="a" inputmode="decimal" aria-label="your answer"> <button class="pri" id="chk">Check</button></p>';
+ h+='<div id="fb"></div><div id="sol"></div><div><button id="show">Show solution</button><button id="nq" class="pri">New problem</button></div>';
+ p.innerHTML=h;render();
+ const solve=()=>{document.getElementById("sol").innerHTML='<div class="sol">'+cur.sol+"</div>"};
+ document.getElementById("show").onclick=solve;document.getElementById("nq").onclick=newQ;
+ if(cur.type==="interp"){const o=document.getElementById("opts");cur.opts.forEach(op=>{const b=document.createElement("button");b.className="opt";b.textContent=op.t;
+  b.onclick=()=>{if(answered)return;if(op.c){answered=true;b.classList.add("ok");show("Correct.",true);if(!cur.tried)record("interp",true);solve();o.querySelectorAll("button").forEach(x=>x.disabled=true)}
+   else{b.classList.add("no");b.disabled=true;if(!cur.tried){cur.tried=true;record("interp",false)}show("Not quite. Try again.",false)}};o.appendChild(b)})}
+ else{const go=()=>{if(answered)return;const v=parseFloat(document.getElementById("a").value);if(isNaN(v)){show("Enter a number.",false);return}
+   const ok=Math.abs(v-cur.ans)<=cur.tol;
+   if(ok){answered=true;show("Correct.",true);if(!cur.tried)record(cur.type,true);solve()}
+   else{show("Not quite. Check your work and try again, or show the solution.",false);if(!cur.tried){cur.tried=true;record(cur.type,false)}}};
+  document.getElementById("chk").onclick=go;document.getElementById("a").addEventListener("keydown",e=>{if(e.key==="Enter")go()})}}
+document.getElementById("reset").onclick=()=>{prog={};save();render()};
+newQ();
+</script></main></body></html>
